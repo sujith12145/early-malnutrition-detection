@@ -22,6 +22,22 @@ export interface ChildProfile {
   image_base64?: string;
 }
 
+export type TrendPrediction = 'Deteriorating' | 'At Risk of Deterioration' | 'Stable' | 'Improving';
+
+export interface TrendResult {
+  trend_prediction: TrendPrediction;
+  predicted_next_muac_cm: number;
+  predicted_next_weight_kg: number;
+  trend_confidence: number;
+  trend_notes: string;
+}
+
+export interface CounsellingPoint {
+  title: string;
+  script: string;
+  priority: 'high' | 'medium' | 'low';
+}
+
 export interface AssessmentResult {
   id: string;
   child_id: string;
@@ -30,10 +46,13 @@ export interface AssessmentResult {
   confidence: number;
   weight_for_height_z: number;
   height_for_age_z: number;
+  weight_for_age_z: number;
   bmi: number;
   calorie_estimate: number;
   risk_factors: string[];
   clinical_notes: string;
+  trend: TrendResult;
+  counselling_script: CounsellingPoint[];
   image_base64?: string;
 }
 

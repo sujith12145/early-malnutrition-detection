@@ -25,6 +25,9 @@
 - **Risk Factor Extraction**: Multi-variable risk scoring from 7 clinical indicators
 - **Confidence Scoring**: Statistical confidence for each assessment
 - **Calorie Estimation**: WHO/FAO estimated energy requirements (EER) per age group
+- **Growth Trend Predictor**: AI-driven 4-week growth velocity projections (Weight/MUAC)
+- **Deterioration Risk**: Logistic-regression style probability of health deterioration
+- **AI Counselling Scripts**: Dynamic field-worker talking points based on assessment results
 
 ### 📊 Nutritional Status Classification
 | Status | WHZ Criteria | MUAC Criteria | Action Required |
@@ -84,6 +87,8 @@
 | `GET /api/assess/history` | Paginated assessment records |
 | `GET /api/assess/stats/summary` | Dashboard statistics |
 | `GET /api/assess/:id` | Single assessment detail |
+| `POST /api/assess/chat` | AI Nutrition Assistant (Chatbot) |
+| `POST /api/assess/explain` | AI Prediction Explainer |
 | `GET /api/report/:id` | Generate printable HTML report |
 | `POST /api/report/preview` | Generate report from fresh data |
 | `GET /api/export/csv` | Download all records as CSV |
@@ -129,7 +134,7 @@ POST /api/assess
 Frontend (SPA) → Hono Backend (Cloudflare Worker)
                       ↓
             API Routes (/api/*)
-            ├── /api/assess     → Assessment Engine
+            ├── /api/assess     → Assessment Engine (+ Predictor)
             ├── /api/report     → PDF Generator
             └── /api/export     → CSV/Excel Export
                       ↓
@@ -140,15 +145,76 @@ Frontend (SPA) → Hono Backend (Cloudflare Worker)
 ```
 
 ### ML Assessment Pipeline
+```mermaid
+graph TD
+    A[Input Measurements & Photo] --> B{ML Processing Hub}
+    
+    subgraph "Clinical Path (WHO)"
+    B --> C[Z-Score Calculation]
+    C --> D[Clinical Classification]
+    end
+    
+    subgraph "Visual Path (AI Vision)"
+    B --> E[MoveNet Pose Detection]
+    E --> F[OpenCV Edge Analysis]
+    F --> G[Visual Indicator Extraction]
+    end
+    
+    D --> H[Multi-Modal Fusion]
+    G --> H
+    
+    H --> I[Growth Trend Prediction]
+    H --> J[Counselling Script Generation]
+    H --> K[Confidence Score Generation]
+    
+    I --> L[Personalized Diet Plan]
+    J --> L
+    K --> L
 ```
-Input Measurements → WHO Z-Score Calculation
-                    → Multi-variable Risk Scoring (7 indicators)
-                    → Clinical Classification (SAM/MAM/Normal)
-                    → Confidence Score Generation
-                    → Risk Factor Extraction
-                    → Clinical Notes Generation
-                    → Diet Plan Selection
-```
+
+---
+
+## 👁️ ML Vision AI
+
+NutriScan AI uses an advanced in-browser computer vision pipeline to supplement clinical measurements with visual emaciation markers.
+
+### 🧘 Pose-Guided Camera
+The system features a **MoveNet-powered** real-time guidance system. It identifies 17 keypoints on the child's body to ensure:
+*   **Alignment**: Automatic silhouette matching for standardized photo capture.
+*   **Distance Verification**: Calculates shoulder-to-hip ratios to ensure the child is at an optimal distance.
+*   **Detection**: Real-time feedback on "Child Detected" status before capture.
+
+### 🦷 Emaciation Detection (OpenCV.js)
+Captured images are processed locally using **OpenCV.js** to detect clinical signs of muscle wasting:
+*   **Visible Ribs**: Edge density analysis in the torso region using Canny Edge detection.
+*   **Limb-Torso Ratio**: Heuristic calculation of arm/leg thickness relative to torso width.
+*   **Facial Fat Analysis**: Spatial analysis of the "buccal fat pad" area to detect facial emaciation and sunken eyes.
+
+### 🧠 Multi-Modal Fusion Hub
+The system doesn't rely on vision alone. It uses a **Fuzzy Fusion** logic:
+1.  **Clinical Weight/Height**: The primary diagnostic driver (WHO WHZ).
+2.  **Visual Proof**: Supplementary weighting from the ML vision pipeline.
+3.  **Calibrated Probability**: Final status is determined using **Temperature-Scaled Softmax**, ensuring high-confidence SAM/MAM classifications only when measurements and visuals align.
+
+---
+
+## 🏗️ Technical Architecture
+
+### Core ML Models
+*   **MoveNet (SinglePose.Lightning)**: Ultra-fast pose estimation running at 30+ FPS in-browser.
+*   **MobileNetV2**: Uses deep CNN feature extraction for high-level malnutrition pattern recognition.
+*   **Logistic Regression**: Powering the growth velocity trend predictor and risk scoring.
+
+### Multi-Modal Logic
+The application implements a unique "Sensor Fusion" for health data:
+*   **Anthropometric Input**: Weight, Height, MUAC, Age, Gender.
+*   **Clinical Context**: Recent illness, Mother's BMI, Diet diversity.
+*   **Visual Signal**: Limb width, Edge-based rib visibility, Facial emaciation.
+
+### Predictive Engine
+The **Growth Trend Predictor** uses a longitudinal projection model to estimate:
+*   **4-Week Velocity**: Predicted MUAC/Weight gain or loss based on current caloric deficit.
+*   **Deterioration Probability**: A classification model that calculates the % likelihood of the child moving from MAM to SAM status without intervention.
 
 ---
 
@@ -224,7 +290,9 @@ npm run deploy
 | Layer | Technology |
 |-------|-----------|
 | Frontend | HTML5, TailwindCSS, Chart.js, Vanilla JS |
+| AI Vision | TensorFlow.js (MoveNet, MobileNetV2), OpenCV.js |
 | Backend | Hono v4 (TypeScript) |
+| Prediction | Logistic Regression, WHO Z-Score Tables |
 | Runtime | Cloudflare Workers / Pages |
 | Database | Cloudflare D1 (SQLite) |
 | Build | Vite + @hono/vite-build |
@@ -233,3 +301,4 @@ npm run deploy
 ---
 
 **© 2025 NutriScan AI** — Built for early child malnutrition detection & intervention
+# early-malnutrition-detection

@@ -83,9 +83,23 @@ function getMainHTML(): string {
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   
+  <!-- TensorFlow.js + MoveNet pose detection (ML photo analysis) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+  
+  <!-- Inline script for FOUC prevention -->
+  <script>
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  </script>
+
   <!-- Tailwind Config -->
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -199,6 +213,115 @@ function getMainHTML(): string {
     
     /* WHO Protocol Banner */
     .who-banner { background: linear-gradient(135deg, #dbeafe, #e0e7ff); border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+
+    /* Toggle Switch */
+    .toggle-switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.2); transition: .3s; border-radius: 22px; }
+    .toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    input:checked + .toggle-slider { background-color: #38bdf8; }
+    input:checked + .toggle-slider:before { transform: translateX(18px); }
+    .dark .toggle-slider { background-color: rgba(255,255,255,0.1); }
+    .dark input:checked + .toggle-slider { background-color: #0ea5e9; }
+
+    /* ===== AI FEATURE STYLES ===== */
+    /* Trend Prediction Card */
+    .trend-deteriorating { background: linear-gradient(135deg,#fef2f2,#fee2e2); border: 1.5px solid #fca5a5; }
+    .trend-atrisk        { background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 1.5px solid #fcd34d; }
+    .trend-stable        { background: linear-gradient(135deg,#f0f9ff,#e0f2fe); border: 1.5px solid #7dd3fc; }
+    .trend-improving     { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 1.5px solid #86efac; }
+
+    /* Z-Score Gauge */
+    .zscore-gauge-track { height: 14px; background: linear-gradient(90deg,#ef4444 0%,#f59e0b 33%,#22c55e 66%,#22c55e 100%); border-radius: 7px; position: relative; }
+    .zscore-gauge-needle { position: absolute; top: -5px; width: 4px; height: 24px; background: #1e293b; border-radius: 2px; transform: translateX(-50%); transition: left 0.8s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+
+    /* Risk badges animation */
+    @keyframes badgePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+    .risk-badge-high   { background:#fef2f2; border:1.5px solid #fca5a5; color:#b91c1c; animation: badgePulse 2s infinite; }
+    .risk-badge-medium { background:#fffbeb; border:1.5px solid #fcd34d; color:#92400e; }
+    .risk-badge-low    { background:#f0fdf4; border:1.5px solid #86efac; color:#166534; }
+
+    /* ML Photo Analysis */
+    .ml-result-sam    { background: linear-gradient(135deg,#fef2f2,#fee2e2); border: 2px solid #f87171; }
+    .ml-result-mam    { background: linear-gradient(135deg,#fffbeb,#fef3c7); border: 2px solid #fbbf24; }
+    .ml-result-normal { background: linear-gradient(135deg,#f0fdf4,#dcfce7); border: 2px solid #4ade80; }
+    .ml-result-loading{ background: linear-gradient(135deg,#f8fafc,#f1f5f9); border: 2px dashed #94a3b8; }
+    #ml-canvas-overlay { border-radius:12px; max-width:100%; }
+    .keypoint-dot { position:absolute; width:10px; height:10px; border-radius:50%; transform:translate(-50%,-50%); border:2px solid white; }
+
+    /* Counselling Script */
+    .counsel-card { border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+    .counsel-high   { background:#fef2f2; border-left:4px solid #ef4444; }
+    .counsel-medium { background:#fffbeb; border-left:4px solid #f59e0b; }
+    .counsel-low    { background:#f0fdf4; border-left:4px solid #22c55e; }
+
+    /* Heatmap */
+    .heatmap-cell { width:100%; aspect-ratio:1; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:600; transition:transform 0.2s; cursor:default; }
+    .heatmap-cell:hover { transform:scale(1.08); }
+
+    /* ===== DARK THEME OVERRIDES ===== */
+    .dark body { background: #0f172a; color: #f1f5f9; }
+    .dark .sidebar { background: linear-gradient(180deg, #020617 0%, #0f172a 60%, #1e293b 100%); }
+    .dark .card, .dark .stat-card { background: #1e293b; border-color: #334155; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    .dark .form-input, .dark .form-select { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+    .dark .form-input:focus, .dark .form-select:focus { background: #1e293b; border-color: #38bdf8; }
+    .dark .form-label { color: #cbd5e1; }
+    .dark .data-table td { color: #cbd5e1; border-color: #334155; }
+    .dark .data-table tr:hover td { background: #334155; }
+    .dark .data-table th { background: linear-gradient(135deg, #0f172a, #1e293b); color: #f8fafc; }
+    .dark .progress-bar { background: #334155; }
+    .dark .btn-secondary { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
+    .dark .btn-secondary:hover { background: #0f172a; }
+    .dark .meal-header { background: linear-gradient(135deg, #1e293b, #0f172a); border-color: #334155; }
+    .dark .who-banner { background: #1e3a8a; border-color: #1e40af; }
+    .dark .zscore-gauge-track { background: linear-gradient(90deg,#991b1b 0%,#b45309 33%,#166534 66%,#166534 100%); }
+    .dark .zscore-gauge-needle { background: #f8fafc; }
+    .dark .counsel-high { background: #450a0a; border-color: #dc2626; color: #fecaca; }
+    .dark .counsel-medium { background: #451a03; border-color: #d97706; color: #fde68a; }
+    .dark .counsel-low { background: #052e16; border-color: #16a34a; color: #bbf7d0; }
+    
+    /* Utility Overrides for inline tailwind classes */
+    .dark .bg-white { background-color: #1e293b !important; }
+    .dark .bg-slate-50 { background-color: #0f172a !important; }
+    .dark .bg-slate-100 { background-color: #1e293b !important; }
+    .dark .text-slate-800 { color: #f1f5f9 !important; }
+    .dark .text-slate-700 { color: #e2e8f0 !important; }
+    .dark .text-slate-600 { color: #cbd5e1 !important; }
+    .dark .text-slate-500 { color: #94a3b8 !important; }
+    .dark .text-slate-400 { color: #64748b !important; }
+    .dark .border-slate-200 { border-color: #334155 !important; }
+    .dark .border-slate-100 { border-color: #1e293b !important; }
+    
+    /* Specific overrides for risk badges and ML results to look good on dark mode */
+    .dark .risk-badge-high { background:#450a0a; border-color:#991b1b; color:#fca5a5; }
+    .dark .risk-badge-medium { background:#451a03; border-color:#92400e; color:#fcd34d; }
+    .dark .risk-badge-low { background:#052e16; border-color:#166534; color:#86efac; }
+    
+    .dark .ml-result-sam { background: linear-gradient(135deg,#450a0a,#7f1d1d); border-color:#dc2626; }
+    .dark .ml-result-mam { background: linear-gradient(135deg,#451a03,#78350f); border-color:#d97706; }
+    .dark .ml-result-normal { background: linear-gradient(135deg,#052e16,#14532d); border-color:#16a34a; }
+    
+    .dark .bg-red-50 { background-color: #450a0a !important; }
+    .dark .bg-amber-50 { background-color: #451a03 !important; }
+    .dark .bg-green-50 { background-color: #052e16 !important; }
+    .dark .bg-blue-50 { background-color: #172554 !important; }
+    .dark .bg-sky-50 { background-color: #082f49 !important; }
+    .dark .bg-indigo-50 { background-color: #1e1b4b !important; }
+    .dark .bg-emerald-50 { background-color: #022c22 !important; }
+    .dark .bg-purple-100 { background-color: #4c1d95 !important; color: #ddd6fe !important; }
+    .dark .border-red-100 { border-color: #7f1d1d !important; }
+    .dark .border-amber-100 { border-color: #78350f !important; }
+    .dark .border-green-100 { border-color: #14532d !important; }
+    .dark .border-blue-100 { border-color: #1e3a8a !important; }
+    .dark .border-sky-200 { border-color: #0c4a6e !important; }
+    .dark .border-indigo-200 { border-color: #312e81 !important; }
+    .dark .border-emerald-200 { border-color: #064e3b !important; }
+    .dark .text-blue-700, .dark .text-indigo-700, .dark .text-emerald-700 { color: #f1f5f9 !important; }
+    
+    .dark .trend-deteriorating { background: linear-gradient(135deg,#450a0a,#7f1d1d) !important; border-color: #991b1b !important; }
+    .dark .trend-atrisk        { background: linear-gradient(135deg,#451a03,#78350f) !important; border-color: #92400e !important; }
+    .dark .trend-stable        { background: linear-gradient(135deg,#082f49,#0c4a6e) !important; border-color: #0369a1 !important; }
+    .dark .trend-improving     { background: linear-gradient(135deg,#052e16,#14532d) !important; border-color: #15803d !important; }
   </style>
 </head>
 <body class="bg-slate-50">
@@ -254,6 +377,22 @@ function getMainHTML(): string {
         <i class="fas fa-file-excel"></i>
         <span class="nav-text">Export Excel/CSV</span>
       </div>
+      
+      <div class="px-4 mt-6 mb-2">
+        <div class="text-sky-400 text-xs font-semibold uppercase tracking-widest px-3 mb-2 nav-text">Preferences</div>
+      </div>
+      <div class="nav-item justify-between" onclick="document.getElementById('theme-switch').click()" style="padding-right: 16px;">
+        <div class="flex items-center gap-3">
+          <i class="fas fa-moon dark:hidden text-center w-[20px]"></i>
+          <i class="fas fa-sun hidden dark:inline-block text-amber-400 text-center w-[20px]"></i>
+          <span class="nav-text dark:hidden">Dark Mode</span>
+          <span class="nav-text hidden dark:inline-block">Light Mode</span>
+        </div>
+        <label class="toggle-switch nav-text" onclick="event.stopPropagation()">
+          <input type="checkbox" id="theme-switch" onchange="toggleTheme()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
     </nav>
     
     <div class="p-4 border-t border-white/10">
@@ -280,6 +419,10 @@ function getMainHTML(): string {
         <button onclick="showPage('assess')" class="btn-primary flex items-center gap-2 text-sm py-2 px-4">
           <i class="fas fa-plus"></i>
           <span>New Assessment</span>
+        </button>
+        <button onclick="toggleTheme()" class="btn-secondary rounded-xl w-10 h-10 flex items-center justify-center p-0 border shadow-sm ml-1" title="Toggle Theme" id="theme-toggle">
+          <i class="fas fa-moon dark:hidden text-slate-600"></i>
+          <i class="fas fa-sun hidden dark:inline-block text-amber-500"></i>
         </button>
       </div>
     </header>
@@ -350,7 +493,7 @@ function getMainHTML(): string {
               <h3 class="font-bold text-slate-800 text-sm">📈 Assessment Accuracy</h3>
             </div>
             <div style="height:220px; position:relative;">
-              <canvas id="confidenceChart"></canvas>
+              <canvas id="confidenceChart" id="confidenceChart"></canvas>
             </div>
           </div>
         </div>
@@ -392,6 +535,17 @@ function getMainHTML(): string {
           </div>
         </div>
         
+        <!-- AI Risk Heatmap Widget -->
+        <div class="card p-5 mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">🗺️ AI Risk Heatmap — Age Group × Status</h3>
+            <span class="text-xs text-slate-400">Auto-updated from records</span>
+          </div>
+          <div id="risk-heatmap-container">
+            <div class="text-center text-slate-400 py-4 text-sm"><i class="fas fa-spinner fa-spin"></i> Loading heatmap...</div>
+          </div>
+        </div>
+
         <!-- Recent Records -->
         <div class="card">
           <div class="flex items-center justify-between p-5 border-b border-slate-100">
@@ -798,6 +952,23 @@ let statusChartInstance = null;
 let confChartInstance = null;
 let lastResult = null;
 
+// ---- Theme Toggle ----
+function toggleTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  if (isDark) {
+    document.documentElement.classList.remove('dark');
+    localStorage.theme = 'light';
+  } else {
+    document.documentElement.classList.add('dark');
+    localStorage.theme = 'dark';
+  }
+  
+  const checkbox = document.getElementById('theme-switch');
+  if (checkbox) checkbox.checked = !isDark;
+  
+  if (currentPage === 'dashboard') loadDashboard();
+}
+
 // ---- Navigation ----
 function showPage(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -851,6 +1022,7 @@ async function loadDashboard() {
     
     updateDashboardCharts(statsRes);
     updateRecentRecords(histRes.records || []);
+    buildRiskHeatmap(histRes.records || []);
   } catch (err) {
     console.warn('Dashboard load error:', err);
   }
@@ -870,7 +1042,7 @@ function updateDashboardCharts(stats) {
           data: [stats.normal || 0, stats.mam || 0, stats.sam || 0],
           backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
           borderWidth: 3,
-          borderColor: '#fff',
+          borderColor: document.documentElement.classList.contains('dark') ? '#1e293b' : '#fff',
           hoverOffset: 8,
         }]
       },
@@ -878,7 +1050,7 @@ function updateDashboardCharts(stats) {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } },
+          legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, color: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#64748b' } },
           tooltip: {
             callbacks: {
               label: (ctx) => {
@@ -914,8 +1086,16 @@ function updateDashboardCharts(stats) {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
-          x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          y: { 
+            beginAtZero: true, 
+            max: 100, 
+            grid: { color: document.documentElement.classList.contains('dark') ? '#334155' : '#f1f5f9' }, 
+            ticks: { font: { size: 10 }, color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#64748b' } 
+          },
+          x: { 
+            grid: { display: false }, 
+            ticks: { font: { size: 11 }, color: document.documentElement.classList.contains('dark') ? '#94a3b8' : '#64748b' } 
+          }
         },
         plugins: { legend: { display: false } }
       }
@@ -998,6 +1178,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', updateLiveZScore);
   });
+  
+  const checkbox = document.getElementById('theme-switch');
+  if (checkbox) checkbox.checked = document.documentElement.classList.contains('dark');
+  
   loadDashboard();
 });
 
@@ -1059,71 +1243,54 @@ function displayResults(data) {
   const { child, assessment, diet_plan } = data;
   const section = document.getElementById('results-section');
   section.style.display = 'block';
-  
   const status = assessment.nutrition_status;
-  const gradients = {
-    SAM: 'from-red-600 to-rose-700',
-    MAM: 'from-amber-500 to-orange-600',
-    Normal: 'from-emerald-500 to-teal-600',
-  };
-  const statusIcons = { SAM: '🚨', MAM: '⚠️', Normal: '✅' };
-  const statusLabels = {
-    SAM: 'SEVERE ACUTE MALNUTRITION',
-    MAM: 'MODERATE ACUTE MALNUTRITION',
-    Normal: 'NORMAL NUTRITIONAL STATUS',
-  };
-  
-  const riskHTML = assessment.risk_factors.length
-    ? assessment.risk_factors.map(r => \`<div class="flex items-center gap-2 text-sm p-2 bg-orange-50 rounded-lg border border-orange-100"><i class="fas fa-exclamation-triangle text-orange-500 flex-shrink-0"></i>\${r}</div>\`).join('')
-    : '<div class="text-green-600 text-sm p-2">✅ No significant risk factors identified</div>';
-  
+  const gradients = { SAM:'from-red-600 to-rose-700', MAM:'from-amber-500 to-orange-600', Normal:'from-emerald-500 to-teal-600' };
+  const statusIcons = { SAM:'🚨', MAM:'⚠️', Normal:'✅' };
+  const statusLabels = { SAM:'SEVERE ACUTE MALNUTRITION', MAM:'MODERATE ACUTE MALNUTRITION', Normal:'NORMAL NUTRITIONAL STATUS' };
+
   const mealsHTML = diet_plan.meals.map(meal => {
-    const mealIcons = { 'Breakfast': '🌅', 'Mid-Morning Snack': '🍎', 'Lunch': '🍽️', 'Afternoon Snack': '🥤', 'Dinner': '🌙' };
-    const icon = mealIcons[meal.meal_type] || '🍴';
-    return \`
-      <div class="meal-card">
-        <div class="meal-header">
-          <div class="flex items-center gap-3">
-            <span class="text-2xl">\${icon}</span>
-            <div>
-              <div class="font-bold text-slate-800 text-sm">\${meal.meal_type}</div>
-              <div class="text-xs text-slate-400">\${meal.time}</div>
-            </div>
-          </div>
-          <div class="text-sky-600 font-bold text-sm">\${meal.calories} kcal</div>
-        </div>
-        <div class="p-3">
-          <div class="space-y-1.5">
-            \${meal.foods.map(f => \`
-              <div class="flex items-center justify-between text-xs p-2 bg-slate-50 rounded-lg">
-                <div class="font-medium text-slate-700">\${f.name}</div>
-                <div class="flex items-center gap-3 text-slate-400">
-                  <span>\${f.quantity}</span>
-                  <span class="font-medium text-sky-600">\${f.calories} kcal</span>
-                </div>
-              </div>
-            \`).join('')}
-          </div>
-          <p class="text-xs text-slate-500 mt-2 italic">📌 \${meal.notes}</p>
-        </div>
-      </div>
-    \`;
+    const mealIcons = {'Breakfast':'🌅','Mid-Morning Snack':'🍎','Lunch':'🍽️','Afternoon Snack':'🥤','Dinner':'🌙'};
+    return \`<div class="meal-card"><div class="meal-header"><div class="flex items-center gap-3"><span class="text-2xl">\${mealIcons[meal.meal_type]||'🍴'}</span><div><div class="font-bold text-slate-800 text-sm">\${meal.meal_type}</div><div class="text-xs text-slate-400">\${meal.time}</div></div></div><div class="text-sky-600 font-bold text-sm">\${meal.calories} kcal</div></div><div class="p-3 space-y-1.5">\${meal.foods.map(f=>\`<div class="flex justify-between text-xs p-2 bg-slate-50 rounded-lg"><span class="font-medium text-slate-700">\${f.name}</span><span class="text-sky-600 font-medium">\${f.quantity} · \${f.calories} kcal</span></div>\`).join('')}<p class="text-xs text-slate-500 italic mt-1">📌 \${meal.notes}</p></div></div>\`;
   }).join('');
-  
-  const whzColor = assessment.weight_for_height_z < -3 ? 'text-red-600' : assessment.weight_for_height_z < -2 ? 'text-amber-600' : 'text-green-600';
-  const hazColor = assessment.height_for_age_z < -3 ? 'text-red-600' : assessment.height_for_age_z < -2 ? 'text-amber-600' : 'text-green-600';
+
+  const zCol = v => v < -3 ? 'text-red-600' : v < -2 ? 'text-amber-600' : 'text-green-600';
+  const zLbl = (v, t1, t2) => v < -3 ? \`🔴 Severe \${t1}\` : v < -2 ? \`🟡 Moderate \${t2}\` : '🟢 Normal';
+  const whzColor = zCol(assessment.weight_for_height_z);
+  const hazColor = zCol(assessment.height_for_age_z);
+  const waz = assessment.weight_for_age_z || 0;
+  const wazColor = zCol(waz);
   const bmiColor = assessment.bmi < 13 ? 'text-red-600' : assessment.bmi < 15 ? 'text-amber-600' : 'text-green-600';
-  
+
+  const trend = assessment.trend || {};
+  const trendMap = {
+    'Deteriorating':           ['trend-deteriorating','🔴','text-red-700'],
+    'At Risk of Deterioration':['trend-atrisk','🟡','text-amber-700'],
+    'Stable':                  ['trend-stable','🔵','text-sky-700'],
+    'Improving':               ['trend-improving','🟢','text-emerald-700'],
+  };
+  const [trendCls,,trendTxt] = trendMap[trend.trend_prediction] || trendMap['Stable'];
+  const whzPct = ((Math.max(-5, Math.min(3, assessment.weight_for_height_z||0)) + 5) / 8 * 100).toFixed(1);
+
+  const riskBadges = (assessment.risk_factors||[]).length
+    ? (assessment.risk_factors).map(r => {
+        const c = r.includes('Severe')||r.includes('Critical') ? 'risk-badge-high' : r.includes('Low')||r.includes('Moderate') ? 'risk-badge-medium' : 'risk-badge-low';
+        return \`<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold \${c}"><i class="fas fa-exclamation-triangle text-[10px]"></i>\${r}</span>\`;
+      }).join('')
+    : '<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold risk-badge-low"><i class="fas fa-check text-[10px]"></i>No significant risk factors</span>';
+
+  const counselHTML = (assessment.counselling_script||[]).map(p =>
+    \`<div class="counsel-card counsel-\${p.priority}"><div class="font-bold text-slate-800 text-sm mb-1">\${p.title}</div><p class="text-xs text-slate-600 leading-relaxed">\${p.script}</p></div>\`
+  ).join('');
+
   section.innerHTML = \`
     <div class="space-y-6">
-      <!-- Status Result Hero -->
       <div class="result-hero bg-gradient-to-br \${gradients[status]} text-white shadow-2xl">
         <div class="text-6xl mb-3">\${statusIcons[status]}</div>
         <h2 class="text-2xl font-bold font-poppins">\${statusLabels[status]}</h2>
         <p class="text-white/80 mt-1 text-sm">Assessment ID: \${assessment.id}</p>
         <div class="mt-4 inline-flex items-center gap-3 bg-white/20 rounded-full px-6 py-2 backdrop-blur-sm">
           <div class="text-3xl font-bold">\${assessment.confidence}%</div>
-          <div class="text-sm text-white/80">AI Confidence Score</div>
+          <div class="text-sm text-white/80">WHO Clinical Confidence</div>
         </div>
         <div class="mt-4 grid grid-cols-3 gap-4 max-w-md mx-auto text-center">
           <div><div class="text-2xl font-bold">\${child.weight_kg} kg</div><div class="text-xs opacity-75">Weight</div></div>
@@ -1131,94 +1298,349 @@ function displayResults(data) {
           <div><div class="text-2xl font-bold">\${assessment.bmi}</div><div class="text-xs opacity-75">BMI</div></div>
         </div>
       </div>
-      
-      <!-- Z-Score Analysis -->
-      <div class="grid grid-cols-3 gap-4">
-        <div class="card p-4 text-center">
-          <div class="text-3xl font-bold \${whzColor}">\${assessment.weight_for_height_z}</div>
-          <div class="text-xs text-slate-500 font-medium mt-1">WHZ Score</div>
-          <div class="text-xs mt-1 \${whzColor}">\${assessment.weight_for_height_z < -3 ? '🔴 Severe Wasting' : assessment.weight_for_height_z < -2 ? '🟡 Moderate Wasting' : '🟢 Normal'}</div>
+
+      <div id="ml-analysis-section" class="card p-5">
+        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <i class="fas fa-brain text-purple-500"></i> ML Visual Malnutrition Analysis
+          <span class="ml-2 text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">TensorFlow.js · MoveNet</span>
+        </h3>
+        <div id="ml-result-content" class="ml-result-loading rounded-xl p-4 text-center text-slate-400">
+          <i class="fas fa-camera text-3xl mb-2 block opacity-40"></i>
+          <p class="text-sm font-medium">Upload or capture a photo above to run ML visual analysis</p>
+          <p class="text-xs mt-1 opacity-60">Pose detection · Limb-width ratio · Wasting indicators</p>
         </div>
-        <div class="card p-4 text-center">
-          <div class="text-3xl font-bold \${hazColor}">\${assessment.height_for_age_z}</div>
-          <div class="text-xs text-slate-500 font-medium mt-1">HAZ Score</div>
-          <div class="text-xs mt-1 \${hazColor}">\${assessment.height_for_age_z < -3 ? '🔴 Severe Stunting' : assessment.height_for_age_z < -2 ? '🟡 Moderate Stunting' : '🟢 Normal'}</div>
-        </div>
-        <div class="card p-4 text-center">
-          <div class="text-3xl font-bold \${bmiColor}">\${assessment.bmi}</div>
-          <div class="text-xs text-slate-500 font-medium mt-1">BMI (kg/m²)</div>
-          <div class="text-xs mt-1 \${bmiColor}">\${assessment.bmi < 13 ? '🔴 Critically Low' : assessment.bmi < 15 ? '🟡 Low' : '🟢 Acceptable'}</div>
-        </div>
+        <p class="text-xs text-slate-400 mt-3 italic"><i class="fas fa-shield-alt mr-1"></i>Visual ML supplements clinical WHO measurements — not a standalone diagnosis.</p>
       </div>
-      
-      <!-- Clinical Notes -->
+
       <div class="card p-5">
-        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2"><i class="fas fa-notes-medical text-sky-500"></i> Clinical Assessment Notes</h3>
-        <div class="bg-sky-50 border-l-4 border-sky-400 p-4 rounded-r-xl text-sm text-slate-700 leading-relaxed">
-          \${assessment.clinical_notes}
-        </div>
-        \${assessment.risk_factors.length ? \`
-          <div class="mt-3">
-            <h4 class="font-semibold text-slate-700 text-sm mb-2">⚠️ Risk Factors:</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-              \${riskHTML}
+        <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+          <i class="fas fa-chart-line text-indigo-500"></i> AI Growth Trend Prediction
+          <span class="ml-auto text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded-full">\${trend.trend_confidence||0}% confidence</span>
+        </h3>
+        <div class="\${trendCls} rounded-xl p-4">
+          <div class="flex items-center gap-3 mb-2">
+            <span class="text-2xl">\${trendMap[trend.trend_prediction]?.[1]||'🔵'}</span>
+            <div>
+              <div class="font-bold \${trendTxt} text-base">\${trend.trend_prediction||'Stable'}</div>
+              <div class="text-xs text-slate-600 mt-0.5 leading-relaxed">\${trend.trend_notes||''}</div>
             </div>
           </div>
-        \` : ''}
+          \${trend.predicted_next_muac_cm ? \`<div class="grid grid-cols-2 gap-3 mt-3">
+            <div class="bg-white/70 rounded-lg p-3 text-center"><div class="text-lg font-bold text-slate-800">\${trend.predicted_next_muac_cm} cm</div><div class="text-xs text-slate-500">Predicted MUAC (4 weeks)</div></div>
+            <div class="bg-white/70 rounded-lg p-3 text-center"><div class="text-lg font-bold text-slate-800">\${trend.predicted_next_weight_kg} kg</div><div class="text-xs text-slate-500">Predicted Weight (4 weeks)</div></div>
+          </div>\` : ''}
+        </div>
       </div>
-      
-      <!-- Diet Plan -->
+
       <div class="card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="fas fa-utensils text-sky-500"></i> Personalized Diet Plan</h3>
-          <div class="flex items-center gap-2">
-            <div class="text-xs bg-sky-50 border border-sky-200 text-sky-700 rounded-full px-3 py-1 font-medium">\${diet_plan.daily_calories} kcal/day</div>
-            <div class="text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-full px-3 py-1 font-medium">\${diet_plan.duration_weeks} weeks</div>
-          </div>
+        <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-notes-medical text-sky-500"></i> AI Clinical Insight Panel</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div class="card p-4 text-center"><div class="text-2xl font-bold \${whzColor}">\${assessment.weight_for_height_z}</div><div class="text-xs text-slate-500 mt-1">WHZ (Wasting)</div><div class="text-xs mt-1 \${whzColor}">\${zLbl(assessment.weight_for_height_z,'Wasting','Wasting')}</div></div>
+          <div class="card p-4 text-center"><div class="text-2xl font-bold \${hazColor}">\${assessment.height_for_age_z}</div><div class="text-xs text-slate-500 mt-1">HAZ (Stunting)</div><div class="text-xs mt-1 \${hazColor}">\${zLbl(assessment.height_for_age_z,'Stunting','Stunting')}</div></div>
+          <div class="card p-4 text-center"><div class="text-2xl font-bold \${wazColor}">\${waz||'—'}</div><div class="text-xs text-slate-500 mt-1">WAZ (Underweight)</div><div class="text-xs mt-1 \${wazColor}">\${zLbl(waz,'Underweight','Underweight')}</div></div>
+          <div class="card p-4 text-center"><div class="text-2xl font-bold \${bmiColor}">\${assessment.bmi}</div><div class="text-xs text-slate-500 mt-1">BMI (kg/m²)</div><div class="text-xs mt-1 \${bmiColor}">\${assessment.bmi<13?'🔴 Critical':assessment.bmi<15?'🟡 Low':'🟢 OK'}</div></div>
         </div>
-        
+        <div class="mb-5">
+          <div class="flex justify-between text-xs text-slate-400 mb-1"><span>← SAM (&lt;-3)</span><span>MAM</span><span>Normal (≥-2) →</span></div>
+          <div class="zscore-gauge-track"><div class="zscore-gauge-needle" style="left:\${whzPct}%"></div></div>
+          <div class="text-center text-xs text-slate-500 mt-1">WHZ = \${assessment.weight_for_height_z} SD on WHO growth spectrum</div>
+        </div>
+        <div class="bg-sky-50 border-l-4 border-sky-400 p-4 rounded-r-xl text-sm text-slate-700 leading-relaxed mb-4">\${assessment.clinical_notes}</div>
+        <h4 class="font-semibold text-slate-700 text-sm mb-2">⚠️ AI Risk Factor Analysis</h4>
+        <div class="flex flex-wrap gap-2">\${riskBadges}</div>
+      </div>
+
+      <div class="card p-5">
+        <h3 class="font-bold text-slate-800 mb-1 flex items-center gap-2"><i class="fas fa-comments text-emerald-500"></i> AI Counselling Script<span class="ml-auto text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 px-2 py-0.5 rounded-full">For Field Workers</span></h3>
+        <p class="text-xs text-slate-400 mb-4">Read these talking points to the caregiver during this visit.</p>
+        \${counselHTML||'<p class="text-sm text-slate-400">No counselling points generated.</p>'}
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="fas fa-utensils text-sky-500"></i> Personalized Diet Plan</h3><div class="flex gap-2"><div class="text-xs bg-sky-50 border border-sky-200 text-sky-700 rounded-full px-3 py-1 font-medium">\${diet_plan.daily_calories} kcal/day</div><div class="text-xs bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-full px-3 py-1 font-medium">\${diet_plan.duration_weeks} weeks</div></div></div>
         \${mealsHTML}
-        
-        <!-- Supplements -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div>
-            <h4 class="font-semibold text-slate-700 text-sm mb-2">💊 Recommended Supplements</h4>
-            <ul class="space-y-1">
-              \${diet_plan.supplements.slice(0, 4).map(s => \`<li class="text-xs text-slate-600 flex items-start gap-1.5"><span class="text-sky-500 mt-0.5">•</span>\${s}</li>\`).join('')}
-            </ul>
-          </div>
-          <div>
-            <h4 class="font-semibold text-slate-700 text-sm mb-2">🚫 Foods to Avoid</h4>
-            <ul class="space-y-1">
-              \${diet_plan.foods_to_avoid.slice(0, 4).map(f => \`<li class="text-xs text-slate-600 flex items-start gap-1.5"><span class="text-red-400 mt-0.5">×</span>\${f}</li>\`).join('')}
-            </ul>
+          <div><h4 class="font-semibold text-slate-700 text-sm mb-2">💊 Supplements</h4><ul class="space-y-1">\${diet_plan.supplements.slice(0,4).map(s=>\`<li class="text-xs text-slate-600 flex items-start gap-1.5"><span class="text-sky-500">•</span>\${s}</li>\`).join('')}</ul></div>
+          <div><h4 class="font-semibold text-slate-700 text-sm mb-2">🚫 Foods to Avoid</h4><ul class="space-y-1">\${diet_plan.foods_to_avoid.slice(0,4).map(f=>\`<li class="text-xs text-slate-600 flex items-start gap-1.5"><span class="text-red-400">×</span>\${f}</li>\`).join('')}</ul></div>
+        </div>
+        <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200"><p class="text-xs text-slate-500 italic"><i class="fas fa-book text-slate-400 mr-1"></i>\${diet_plan.who_protocol_ref}</p></div>
+      </div>
+
+      <!-- AI Chatbot & Explainer Widget Options -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card p-5 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 border-indigo-100 dark:border-indigo-900 cursor-pointer hover:shadow-lg transition-transform hover:-translate-y-1" onclick="openAIChatbot()">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center text-indigo-600 shadow-sm">
+              <i class="fas fa-robot text-xl"></i>
+            </div>
+            <div>
+              <div class="font-bold text-indigo-900 dark:text-indigo-100">NutriScan AI Assistant</div>
+              <div class="text-xs text-indigo-700 dark:text-indigo-300 mt-0.5">Ask questions about this assessment</div>
+            </div>
           </div>
         </div>
-        
-        <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <p class="text-xs text-slate-500 italic"><i class="fas fa-book text-slate-400 mr-1"></i> Protocol: \${diet_plan.who_protocol_ref}</p>
+        <div class="card p-5 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 border-amber-100 dark:border-amber-900 cursor-pointer hover:shadow-lg transition-transform hover:-translate-y-1" onclick="explainPrediction()">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center text-amber-600 shadow-sm">
+              <i class="fas fa-magic text-xl"></i>
+            </div>
+            <div>
+              <div class="font-bold text-amber-900 dark:text-amber-100">Why this diagnosis?</div>
+              <div class="text-xs text-amber-700 dark:text-amber-300 mt-0.5">View AI explainability breakdown</div>
+            </div>
+          </div>
         </div>
       </div>
-      
-      <!-- Action Buttons -->
+
       <div class="flex flex-wrap gap-3">
-        <button onclick="printReport()" class="btn-primary flex items-center gap-2">
-          <i class="fas fa-print"></i> Print / Save PDF
-        </button>
-        <button onclick="viewReport('\${assessment.id}')" class="btn-secondary flex items-center gap-2">
-          <i class="fas fa-file-alt"></i> View Full Report
-        </button>
-        <button onclick="resetForm()" class="btn-secondary flex items-center gap-2">
-          <i class="fas fa-plus"></i> New Assessment
-        </button>
+        <button onclick="printReport()" class="btn-primary flex items-center gap-2"><i class="fas fa-print"></i> Print / Save PDF</button>
+        <button onclick="viewReport('\${assessment.id}')" class="btn-secondary flex items-center gap-2"><i class="fas fa-file-alt"></i> View Full Report</button>
+        <button onclick="resetForm()" class="btn-secondary flex items-center gap-2"><i class="fas fa-plus"></i> New Assessment</button>
       </div>
     </div>
   \`;
-  
+
   section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (capturedImageBase64) runMLPhotoAnalysis(capturedImageBase64);
 }
 
-// ---- Camera Functions ----
+// ============================================================
+// ML Photo Analysis — TensorFlow.js + MoveNet
+// ============================================================
+let poseDetector = null;
+
+async function loadPoseDetector() {
+  if (poseDetector) return poseDetector;
+  if (typeof poseDetection === 'undefined') throw new Error('TensorFlow.js not loaded');
+  const model = poseDetection.SupportedModels.MoveNet;
+  poseDetector = await poseDetection.createDetector(model, {
+    modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
+  });
+  return poseDetector;
+}
+
+async function runMLPhotoAnalysis(imageBase64) {
+  const container = document.getElementById('ml-result-content');
+  if (!container) return;
+  container.className = 'ml-result-loading rounded-xl p-4 text-center text-slate-400';
+  container.innerHTML = \`<i class="fas fa-spinner fa-spin text-purple-500 text-2xl mb-2 block"></i><p class="text-sm">Loading TF.js model & running pose detection...</p>\`;
+
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imageBase64; });
+
+    const detector = await loadPoseDetector();
+    const poses = await detector.estimatePoses(img);
+
+    if (!poses || poses.length === 0) {
+      container.innerHTML = \`<i class="fas fa-user-slash text-3xl mb-2 block opacity-40"></i><p class="text-sm">No person detected in the photo.</p><p class="text-xs mt-1 opacity-60">Please use a clear, well-lit photo showing the child's full body.</p>\`;
+      return;
+    }
+
+    const pose = poses[0];
+    const kps = {};
+    for (const kp of pose.keypoints) { kps[kp.name] = kp; }
+
+    // ---- Feature Extraction ----
+    // 1. Limb-width ratio: use torso length (shoulder-hip) vs arm length (shoulder-wrist)
+    const leftShoulder  = kps['left_shoulder'];
+    const rightShoulder = kps['right_shoulder'];
+    const leftHip       = kps['left_hip'];
+    const rightHip      = kps['right_hip'];
+    const leftWrist     = kps['left_wrist'];
+    const rightWrist    = kps['right_wrist'];
+    const leftElbow     = kps['left_elbow'];
+    const rightElbow    = kps['right_elbow'];
+
+    const minScore = 0.3;
+    const pts = [leftShoulder, rightShoulder, leftHip, rightHip];
+    const validTorso = pts.every(p => p && p.score > minScore);
+
+    let limbRatioScore = 0.4; // neutral default
+    let torsoW = 0;
+    let armLen = 0;
+
+    if (validTorso) {
+      torsoW = Math.abs(leftShoulder.x - rightShoulder.x);
+      const torsoH = Math.abs(
+        ((leftShoulder.y + rightShoulder.y) / 2) - ((leftHip.y + rightHip.y) / 2)
+      );
+
+      // arm length proxy
+      if (leftElbow?.score > minScore && leftWrist?.score > minScore) {
+        const lArmLen = Math.hypot(leftElbow.x - leftWrist.x, leftElbow.y - leftWrist.y);
+        const rArmLen = rightElbow?.score > minScore && rightWrist?.score > minScore
+          ? Math.hypot(rightElbow.x - rightWrist.x, rightElbow.y - rightWrist.y) : lArmLen;
+        armLen = (lArmLen + rArmLen) / 2;
+        // Thin arms relative to torso body = higher wasting risk
+        // Expected arm-to-torso ratio for healthy child: ~0.6–0.9
+        const ratio = armLen / Math.max(torsoW, 1);
+        limbRatioScore = ratio < 0.4 ? 0.9 : ratio < 0.55 ? 0.65 : ratio < 0.75 ? 0.35 : 0.1;
+      }
+    }
+
+    // 2. Canvas brightness variance in torso area (visible ribbing = high variance)
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width; canvas.height = img.height;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    const ctx = canvas.getContext('2d');
+    let brightnessVar = 0.3;
+
+    if (validTorso) {
+      const x1 = Math.min(leftShoulder.x, rightShoulder.x);
+      const y1 = Math.min(leftShoulder.y, rightShoulder.y);
+      const x2 = Math.max(leftHip.x, rightHip.x);
+      const y2 = Math.max(leftHip.y, rightHip.y);
+      const rw = Math.max(1, x2 - x1), rh = Math.max(1, y2 - y1);
+      const iData = ctx.getImageData(x1, y1, rw, rh).data;
+      const grays = [];
+      for (let i = 0; i < iData.length; i += 4) {
+        grays.push(0.299 * iData[i] + 0.587 * iData[i+1] + 0.114 * iData[i+2]);
+      }
+      const mean = grays.reduce((a,b)=>a+b,0) / grays.length;
+      const variance = grays.reduce((a,b)=>a+(b-mean)**2,0) / grays.length;
+      // High variance (>900) = visible shadowing, ribbing, hollows
+      brightnessVar = variance > 1200 ? 0.8 : variance > 700 ? 0.55 : variance > 300 ? 0.3 : 0.1;
+    }
+
+    // 3. Low face brightness = pale / anaemia indicator
+    const nose = kps['nose'];
+    let facePaleness = 0.2;
+    if (nose?.score > minScore) {
+      const fw = Math.round(img.width * 0.08);
+      const fData = ctx.getImageData(Math.max(0, nose.x - fw/2), Math.max(0, nose.y - fw/2), fw, fw).data;
+      let r=0,g=0,b=0,n=0;
+      for (let i=0;i<fData.length;i+=4){r+=fData[i];g+=fData[i+1];b+=fData[i+2];n++;}
+      const brightness = (r/n + g/n + b/n) / 255;
+      facePaleness = brightness > 0.82 ? 0.7 : brightness > 0.7 ? 0.4 : 0.1;
+    }
+
+    // ---- Composite Visual Risk Score (sigmoid-weighted) ----
+    const rawScore = limbRatioScore * 0.50 + brightnessVar * 0.30 + facePaleness * 0.20;
+    const visualScore = Math.round(rawScore * 100);
+
+    let mlLabel, mlClass, mlIcon, mlDesc;
+    if (visualScore >= 65) {
+      mlLabel = 'Visual SAM Risk'; mlClass = 'ml-result-sam'; mlIcon = '🚨';
+      mlDesc = 'Significant visual wasting indicators detected. Thin limbs and/or visible ribbing detected. Confirm with clinical measurements.';
+    } else if (visualScore >= 40) {
+      mlLabel = 'Visual MAM Risk'; mlClass = 'ml-result-mam'; mlIcon = '⚠️';
+      mlDesc = 'Moderate visual wasting signs detected. Body proportions suggest possible moderate malnutrition. Clinical assessment confirms.';
+    } else {
+      mlLabel = 'No Visual Concern'; mlClass = 'ml-result-normal'; mlIcon = '✅';
+      mlDesc = 'Visual body proportions appear within normal range. No significant wasting indicators detected in this image.';
+    }
+
+    // ---- Draw pose overlay ----
+    const overlayCanvas = document.createElement('canvas');
+    overlayCanvas.width = img.width; overlayCanvas.height = img.height;
+    overlayCanvas.id = 'ml-canvas-overlay';
+    const oc = overlayCanvas.getContext('2d');
+    oc.drawImage(img, 0, 0);
+
+    // Skeleton connections
+    const connections = [
+      ['left_shoulder','right_shoulder'],['left_shoulder','left_elbow'],['left_elbow','left_wrist'],
+      ['right_shoulder','right_elbow'],['right_elbow','right_wrist'],
+      ['left_shoulder','left_hip'],['right_shoulder','right_hip'],['left_hip','right_hip'],
+      ['left_hip','left_knee'],['right_hip','right_knee'],['left_knee','left_ankle'],['right_knee','right_ankle'],
+    ];
+    oc.lineWidth = 2;
+    for (const [a, b] of connections) {
+      const pa = kps[a], pb = kps[b];
+      if (pa?.score > minScore && pb?.score > minScore) {
+        oc.strokeStyle = visualScore >= 65 ? '#ef4444' : visualScore >= 40 ? '#f59e0b' : '#22c55e';
+        oc.beginPath(); oc.moveTo(pa.x, pa.y); oc.lineTo(pb.x, pb.y); oc.stroke();
+      }
+    }
+    for (const kp of pose.keypoints) {
+      if (kp.score > minScore) {
+        oc.fillStyle = '#fff';
+        oc.beginPath(); oc.arc(kp.x, kp.y, 4, 0, Math.PI*2); oc.fill();
+        oc.strokeStyle = visualScore >= 65 ? '#b91c1c' : visualScore >= 40 ? '#d97706' : '#16a34a';
+        oc.lineWidth = 2; oc.stroke();
+      }
+    }
+    // Label
+    oc.fillStyle = 'rgba(0,0,0,0.55)'; oc.fillRect(4, 4, 220, 28);
+    oc.fillStyle = '#fff'; oc.font = 'bold 13px Inter,sans-serif'; oc.fillText(\`ML: \${mlLabel} (\${visualScore}/100)\`, 10, 22);
+
+    container.className = \`\${mlClass} rounded-xl p-4\`;
+    container.innerHTML = \`
+      <div class="flex items-start gap-4">
+        <span class="text-4xl">\${mlIcon}</span>
+        <div class="flex-1">
+          <div class="font-bold text-slate-800 text-base mb-0.5">\${mlLabel}</div>
+          <div class="text-xs text-slate-600 mb-2">\${mlDesc}</div>
+          <div class="flex items-center gap-2 mb-3">
+            <div class="flex-1 progress-bar"><div class="progress-fill \${visualScore>=65?'bg-red-500':visualScore>=40?'bg-amber-500':'bg-green-500'}" style="width:\${visualScore}%"></div></div>
+            <span class="text-xs font-bold text-slate-700">\${visualScore}/100</span>
+          </div>
+          <div class="text-xs text-slate-400 space-y-0.5">
+            <div>• Limb-wasting indicator: <strong>\${Math.round(limbRatioScore*100)}%</strong></div>
+            <div>• Body texture variance: <strong>\${Math.round(brightnessVar*100)}%</strong></div>
+            <div>• Pallor indicator: <strong>\${Math.round(facePaleness*100)}%</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs font-semibold text-slate-600 mb-1">Pose Keypoint Overlay</div>
+      </div>
+    \`;
+    container.appendChild(overlayCanvas);
+
+  } catch (err) {
+    container.className = 'ml-result-loading rounded-xl p-4 text-center text-slate-400';
+    container.innerHTML = \`<i class="fas fa-exclamation-triangle text-amber-400 text-2xl mb-2 block"></i><p class="text-sm">ML analysis unavailable: \${err.message}</p><p class="text-xs mt-1 opacity-60">Check internet connection for TF.js model download.</p>\`;
+  }
+}
+
+// ---- Risk Heatmap ----
+function buildRiskHeatmap(records) {
+  const container = document.getElementById('risk-heatmap-container');
+  if (!container) return;
+
+  const ageGroups = ['0–6m','6–12m','12–24m','24–36m','36–60m'];
+  const statuses = ['Normal','MAM','SAM'];
+  const matrix = {};
+  ageGroups.forEach(ag => { matrix[ag] = { Normal:0, MAM:0, SAM:0 }; });
+
+  for (const r of (records||[])) {
+    const ag = r.age_months < 6 ? '0–6m' : r.age_months < 12 ? '6–12m' : r.age_months < 24 ? '12–24m' : r.age_months < 36 ? '24–36m' : '36–60m';
+    if (matrix[ag] && r.nutrition_status) matrix[ag][r.nutrition_status] = (matrix[ag][r.nutrition_status]||0) + 1;
+  }
+
+  const maxVal = Math.max(1, ...ageGroups.flatMap(ag => statuses.map(s => matrix[ag][s])));
+  const cellColors = {
+    Normal: (v,m) => \`hsl(142, \${30+Math.round(v/m*55)}%, \${85-Math.round(v/m*25)}%)\`,
+    MAM:    (v,m) => \`hsl(40,  \${30+Math.round(v/m*55)}%, \${85-Math.round(v/m*25)}%)\`,
+    SAM:    (v,m) => \`hsl(0,   \${30+Math.round(v/m*55)}%, \${85-Math.round(v/m*25)}%)\`,
+  };
+
+  container.innerHTML = \`
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs" style="border-collapse:separate;border-spacing:4px">
+        <thead><tr>
+          <th class="text-left text-slate-400 p-1 text-xs font-medium">Age Group</th>
+          \${statuses.map(s=>\`<th class="text-center p-1 text-xs font-semibold \${s==='SAM'?'text-red-600':s==='MAM'?'text-amber-600':'text-green-600'}">\${s}</th>\`).join('')}
+        </tr></thead>
+        <tbody>
+          \${ageGroups.map(ag=>\`<tr>
+            <td class="text-slate-500 font-medium p-1 text-xs">\${ag}</td>
+            \${statuses.map(s=>{const v=matrix[ag][s];const bg=cellColors[s](v,maxVal);return\`<td class="p-0.5"><div class="heatmap-cell" style="background:\${bg};min-height:44px" title="\${ag} · \${s}: \${v} cases"><div>\${v}</div><div style="font-weight:400;opacity:0.7">\${v===1?'case':'cases'}</div></div></td>\`}).join('')}
+          </tr>\`).join('')}
+        </tbody>
+      </table>
+      <div class="flex items-center gap-4 mt-3 flex-wrap">
+        <span class="text-xs text-slate-400">Colour intensity = relative prevalence</span>
+        \${statuses.map(s=>\`<div class="flex items-center gap-1"><div class="w-3 h-3 rounded" style="background:\${cellColors[s](maxVal,maxVal)}"></div><span class="text-xs text-slate-500">\${s}</span></div>\`).join('')}
+      </div>
+    </div>
+  \`;
+}
+
+
 async function startCamera() {
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -1436,6 +1858,135 @@ function showNotification(message, type = 'info') {
   
   document.getElementById('notification-container').appendChild(n);
   setTimeout(() => n.remove(), 4000);
+}
+
+// ==== AI Chatbot and Explainer ====
+let aiChatWindow = null;
+function openAIChatbot() {
+  if (aiChatWindow) { aiChatWindow.remove(); }
+  aiChatWindow = document.createElement('div');
+  aiChatWindow.className = 'fixed bottom-4 right-4 w-80 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-indigo-100 dark:border-slate-700 flex flex-col z-[100] overflow-hidden transition-all transform origin-bottom-right scale-100';
+  aiChatWindow.style.height = '400px';
+  aiChatWindow.innerHTML = \`
+    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 p-4 text-white flex justify-between items-center">
+      <div class="font-bold flex items-center gap-2"><i class="fas fa-robot"></i> AI Assistant</div>
+      <button onclick="this.parentElement.parentElement.remove()" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="ai-chat-messages" class="flex-1 p-4 overflow-y-auto bg-slate-50 dark:bg-slate-900 text-sm space-y-3">
+      <div class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-100 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl inline-block max-w-[85%]">
+        Hello! I'm the NutriScan AI. Ask me to explain the guidelines, or ask about the patient's diet plan.
+      </div>
+    </div>
+    <div class="p-3 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex gap-2">
+      <input type="text" id="ai-chat-input" class="form-input flex-1 py-2 text-sm" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+      <button onclick="sendChatMessage()" class="bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg w-10 flex items-center justify-center transition-colors"><i class="fas fa-paper-plane text-xs"></i></button>
+    </div>
+  \`;
+  document.body.appendChild(aiChatWindow);
+  setTimeout(() => document.getElementById('ai-chat-input').focus(), 100);
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('ai-chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  
+  const msgContainer = document.getElementById('ai-chat-messages');
+  msgContainer.innerHTML += \`<div class="flex justify-end"><div class="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 p-3 rounded-tl-xl rounded-bl-xl rounded-br-xl inline-block max-w-[85%]">\${msg}</div></div>\`;
+  input.value = '';
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+  
+  // Show typing indicator
+  const typingId = 'typing-' + Date.now();
+  msgContainer.innerHTML += \`<div id="\${typingId}" class="bg-indigo-100 dark:bg-indigo-900/50 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl inline-block text-indigo-400 text-xs"><i class="fas fa-circle-notch fa-spin"></i> Thinking...</div>\`;
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+  
+  try {
+    const res = await fetch('/api/assess/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, context: lastResult ? lastResult.assessment : null })
+    });
+    const data = await res.json();
+    document.getElementById(typingId).remove();
+    
+    if (res.ok) {
+      msgContainer.innerHTML += \`<div class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-100 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl inline-block max-w-[85%]">\${data.reply}</div>\`;
+    } else {
+      msgContainer.innerHTML += \`<div class="bg-red-100 dark:bg-red-900/50 text-red-900 dark:text-red-100 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl inline-block max-w-[85%] text-xs"><i class="fas fa-exclamation-circle"></i> Error: \${data.error}</div>\`;
+    }
+  } catch(e) {
+    document.getElementById(typingId).remove();
+    msgContainer.innerHTML += \`<div class="bg-red-100 dark:bg-red-900/50 text-red-900 dark:text-red-100 p-3 rounded-tr-xl rounded-bl-xl rounded-br-xl inline-block max-w-[85%] text-xs"><i class="fas fa-exclamation-circle"></i> Connection failed.</div>\`;
+  }
+  msgContainer.scrollTop = msgContainer.scrollHeight;
+}
+
+// Custom Modal definition for the UI
+let aiExplainModal = null;
+async function explainPrediction() {
+  if (!lastResult) return;
+  
+  showLoading('Generating AI explainability report...');
+  try {
+    const res = await fetch('/api/assess/explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ assessment: lastResult.assessment })
+    });
+    const data = await res.json();
+    hideLoading();
+    
+    if (aiExplainModal) aiExplainModal.remove();
+    aiExplainModal = document.createElement('div');
+    aiExplainModal.className = 'fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animation-fadeIn';
+    
+    const d = data.explainer;
+    const factorsHTML = d.key_factors.map(f => \`
+      <div class="mb-3 p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg flex items-start gap-3">
+        <div class="mt-1 \${f.impact==='High Negative'?'text-red-500':f.impact==='Moderate Negative'?'text-amber-500':'text-green-500'}">
+          <i class="fas \${f.impact.includes('Negative')?'fa-exclamation-triangle':'fa-check-circle'}"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-slate-800 dark:text-slate-200 text-sm">\${f.factor}</div>
+          <div class="text-xs font-mono text-slate-500 dark:text-slate-400 my-0.5">Value: \${f.value}</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300">\${f.explanation}</div>
+        </div>
+      </div>
+    \`).join('');
+    
+    const confHTML = d.confidence_factors.map(cf => \`<li class="text-xs text-slate-600 dark:text-slate-300 flex items-start gap-1.5"><span class="text-sky-500 mt-0.5"><i class="fas fa-check"></i></span>\${cf}</li>\`).join('');
+
+    aiExplainModal.innerHTML = \`
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="bg-gradient-to-r from-amber-500 to-orange-500 p-5 text-white flex justify-between items-start">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2"><i class="fas fa-magic"></i> AI Explainer</h3>
+            <p class="text-white/80 text-xs mt-1">Understanding the model's decision</p>
+          </div>
+          <button onclick="this.parentElement.parentElement.parentElement.remove()" class="text-white/80 hover:text-white bg-black/10 hover:bg-black/20 rounded-full w-8 h-8 flex items-center justify-center transition-colors"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="p-5 overflow-y-auto">
+          <div class="text-sm text-slate-700 dark:text-slate-200 font-medium mb-4 p-3 bg-amber-50 dark:bg-amber-900/30 border-l-4 border-amber-400 rounded-r-lg">
+            \${d.summary}
+          </div>
+          <h4 class="font-bold text-slate-800 dark:text-slate-100 text-xs uppercase tracking-wider mb-2">Key Driving Factors</h4>
+          \${factorsHTML}
+          <h4 class="font-bold text-slate-800 dark:text-slate-100 text-xs uppercase tracking-wider mb-2 mt-4">Confidence Validations</h4>
+          <ul class="space-y-2 mt-2 bg-sky-50 dark:bg-sky-900/20 p-3 rounded-xl border border-sky-100 dark:border-sky-800/50">
+            \${confHTML}
+          </ul>
+        </div>
+        <div class="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-right">
+          <button onclick="this.parentElement.parentElement.parentElement.remove()" class="btn-secondary py-1.5 px-4 text-sm">Close</button>
+        </div>
+      </div>
+    \`;
+    document.body.appendChild(aiExplainModal);
+  } catch(e) {
+    hideLoading();
+    showNotification('Explainer failed to run', 'error');
+  }
 }
 </script>
 </body>

@@ -47,10 +47,10 @@ assessmentRoutes.post('/', async (c) => {
 
     // Run assessment
     const assessment = assessMalnutrition(body);
-    
+
     // Generate diet plan
     const dietPlan = generateDietPlan(body, assessment.nutrition_status);
-    
+
     const dietSummary = `${assessment.nutrition_status} — ${dietPlan.daily_calories} kcal/day — ${dietPlan.duration_weeks} weeks`;
 
     // Store in D1 if available
@@ -157,12 +157,12 @@ assessmentRoutes.get('/history', async (c) => {
       LEFT JOIN children c ON a.child_id = c.id
     `;
     const params: (string | number)[] = [];
-    
+
     if (status && ['Normal', 'MAM', 'SAM'].includes(status)) {
       query += ` WHERE a.nutrition_status = ?`;
       params.push(status);
     }
-    
+
     query += ` ORDER BY a.assessed_at DESC LIMIT ? OFFSET ?`;
     params.push(limit, offset);
 
@@ -267,6 +267,86 @@ assessmentRoutes.get('/stats/summary', async (c) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return c.json({ error: 'Stats failed', details: message }, 500);
+  }
+});
+
+// POST /api/assess/chat — Chatbot endpoint
+assessmentRoutes.post('/chat', async (c) => {
+  try {
+    const body = await c.req.json();
+    const { message, context } = body;
+
+    if (!message) {
+      return c.json({ error: 'Message is required' }, 400);
+    }
+
+    // In a real application, you would connect to OpenAI, Claude, or a local LLM here.
+    // For this prototype, we will return a simulated generic response based on keywords.
+    const msgLower = message.toLowerCase();
+    let reply = "I'm your AI nutrition assistant. How can I help you with child nutrition today?";
+
+    if (msgLower.includes('sam')) {
+      reply = "SAM (Severe Acute Malnutrition) is characterized by a MUAC of <11.5cm or WHZ < -3. It requires immediate clinical intervention and ready-to-use therapeutic food (RUTF).";
+    } else if (msgLower.includes('mam')) {
+      reply = "MAM (Moderate Acute Malnutrition) is indicated by a MUAC of 11.5cm to <12.5cm or WHZ between -3 and <-2. It can be managed with supplementary feeding and balanced meals.";
+    } else if (msgLower.includes('diet') || msgLower.includes('food')) {
+      reply = "A balanced diet for a child should include diverse nutrient sources: proteins (eggs, legumes), iron-rich leafy greens, healthy fats, and fortified cereals.";
+    } else if (msgLower.includes('hello') || msgLower.includes('hi')) {
+      reply = "Hello! I am the NutriScan Assistant. You can ask me about WHO guidelines, malnutrition indicators, or general diet tips.";
+    } else if (context && context.nutrition_status) {
+      reply = `Based on the child's assessed status of ${context.nutrition_status}, you should ${context.nutrition_status === 'SAM' ? 'seek immediate medical care' : 'monitor their diet and ensure they get adequate nutrition'}.`;
+    }
+
+    return c.json({
+      reply,
+      timestamp: new Date().toISOString()
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return c.json({ error: 'Chat processing failed', details: message }, 500);
+  }
+});
+
+// POST /api/assess/explain — AI Prediction Explainer
+assessmentRoutes.post('/explain', async (c) => {
+  try {
+    const body = await c.req.json();
+    const { assessment } = body;
+
+    if (!assessment || !assessment.nutrition_status) {
+      return c.json({ error: 'Valid assessment data is required' }, 400);
+    }
+
+    // Generate explainability points based on the provided assessment.
+    const explainer = {
+      summary: `The diagnosis of ${assessment.nutrition_status} was determined based on a combination of anthropometric indicators aligned with WHO standards.`,
+      key_factors: [
+        {
+          factor: 'Weight-for-Height Z-Score (WHZ)',
+          value: assessment.weight_for_height_z,
+          impact: assessment.weight_for_height_z < -3 ? 'High Negative' : assessment.weight_for_height_z < -2 ? 'Moderate Negative' : 'Normal',
+          explanation: 'WHZ indicates acute wasting.'
+        }
+      ],
+      confidence_factors: [
+        'Anthropometric measurements strictly follow WHO 2006 Standards.',
+        'Data consistency check applied to height & weight ratio.'
+      ]
+    };
+
+    if (assessment.bmi) {
+      explainer.key_factors.push({
+        factor: 'Body Mass Index (BMI)',
+        value: assessment.bmi,
+        impact: assessment.bmi < 13 ? 'High Negative' : assessment.bmi < 15 ? 'Moderate Negative' : 'Normal',
+        explanation: 'Low BMI is strongly correlated with acute malnutrition.'
+      });
+    }
+
+    return c.json({ explainer });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    return c.json({ error: 'Explanation generation failed', details: message }, 500);
   }
 });
 

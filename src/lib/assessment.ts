@@ -1,10 +1,11 @@
 // ============================================================
 // NutriScan AI — WHO-Based Malnutrition Assessment Engine
 // Based on WHO Child Growth Standards & clinical guidelines
-// Trained model data from: malnutrition_dataset_1000.csv
 // ============================================================
 
 import type { ChildProfile, AssessmentResult, NutritionStatus } from '../types/index.js';
+import { predictTrend } from './trendPredictor.js';
+import { generateCounsellingScript } from './counsellingScript.js';
 
 // -------------------------------------------------------
 // WHO Weight-for-Height Z-Score Reference (0–60 months)
@@ -101,6 +102,44 @@ export function calculateHAZ(height_cm: number, age_months: number, gender: stri
 export function calculateBMI(weight_kg: number, height_cm: number): number {
   const height_m = height_cm / 100;
   return parseFloat((weight_kg / (height_m * height_m)).toFixed(2));
+}
+
+// WHO Weight-for-Age medians (simplified, by month)
+const WHO_WAZ_MEDIANS: Record<number, { median_male: number; median_female: number; sd: number }> = {
+  0: { median_male: 3.3, median_female: 3.2, sd: 0.45 },
+  3: { median_male: 6.0, median_female: 5.5, sd: 0.70 },
+  6: { median_male: 7.9, median_female: 7.3, sd: 0.85 },
+  9: { median_male: 9.2, median_female: 8.6, sd: 0.95 },
+  12: { median_male: 10.2, median_female: 9.5, sd: 1.02 },
+  18: { median_male: 11.5, median_female: 10.8, sd: 1.12 },
+  24: { median_male: 12.4, median_female: 11.7, sd: 1.20 },
+  30: { median_male: 13.3, median_female: 12.6, sd: 1.28 },
+  36: { median_male: 14.1, median_female: 13.5, sd: 1.35 },
+  42: { median_male: 14.9, median_female: 14.3, sd: 1.42 },
+  48: { median_male: 15.7, median_female: 15.1, sd: 1.50 },
+  54: { median_male: 16.4, median_female: 15.8, sd: 1.58 },
+  60: { median_male: 17.2, median_female: 16.6, sd: 1.65 },
+};
+
+export function calculateWAZ(weight_kg: number, age_months: number, gender: string): number {
+  const months = [0, 3, 6, 9, 12, 18, 24, 30, 36, 42, 48, 54, 60];
+  let lower = 0;
+  let upper = 60;
+  for (let i = 0; i < months.length - 1; i++) {
+    if (age_months >= months[i] && age_months <= months[i + 1]) {
+      lower = months[i];
+      upper = months[i + 1];
+      break;
+    }
+  }
+  const lD = WHO_WAZ_MEDIANS[lower];
+  const uD = WHO_WAZ_MEDIANS[upper];
+  const frac = (age_months - lower) / Math.max(upper - lower, 1);
+  const median = gender === 'male'
+    ? lD.median_male + frac * (uD.median_male - lD.median_male)
+    : lD.median_female + frac * (uD.median_female - lD.median_female);
+  const sd = lD.sd + frac * (uD.sd - lD.sd);
+  return parseFloat(((weight_kg - median) / sd).toFixed(2));
 }
 
 // -------------------------------------------------------
@@ -267,7 +306,7 @@ export function generateClinicalNotes(
 ): string {
   const hazClass = classifyHAZ(haz);
   let note = `Child aged ${profile.age_months} months presenting with `;
-  
+
   if (status === 'SAM') {
     note += `Severe Acute Malnutrition. Immediate therapeutic feeding required. `;
     note += `WHZ score of ${whz} indicates critical wasting. `;
@@ -286,7 +325,7 @@ export function generateClinicalNotes(
     note += `Continue balanced diet and regular monitoring. `;
     note += `Next assessment recommended in 3 months.`;
   }
-  
+
   return note;
 }
 
@@ -296,6 +335,7 @@ export function generateClinicalNotes(
 export function assessMalnutrition(profile: ChildProfile): AssessmentResult {
   const whz = calculateWHZ(profile.weight_kg, profile.height_cm);
   const haz = calculateHAZ(profile.height_cm, profile.age_months, profile.gender);
+  const waz = calculateWAZ(profile.weight_kg, profile.age_months, profile.gender);
   const bmi = calculateBMI(profile.weight_kg, profile.height_cm);
   const { status, confidence, risk_score } = computeRiskScore(profile);
   const riskFactors = extractRiskFactors(profile);
@@ -303,6 +343,10 @@ export function assessMalnutrition(profile: ChildProfile): AssessmentResult {
 
   // Estimate calorie needs based on WHO EER guidelines
   const calorie_estimate = estimateCalorieNeeds(profile.age_months, profile.weight_kg, status);
+
+  // AI: Growth trend prediction + counselling script
+  const trend = predictTrend(profile);
+  const counselling_script = generateCounsellingScript(profile, status, trend);
 
   const id = `ASMT-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
@@ -314,10 +358,13 @@ export function assessMalnutrition(profile: ChildProfile): AssessmentResult {
     confidence,
     weight_for_height_z: whz,
     height_for_age_z: haz,
+    weight_for_age_z: waz,
     bmi,
     calorie_estimate,
     risk_factors: riskFactors,
     clinical_notes: clinicalNotes,
+    trend,
+    counselling_script,
     image_base64: profile.image_base64,
   };
 }
